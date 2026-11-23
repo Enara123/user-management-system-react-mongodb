@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment & secrets
+.env
+**/.env
+.env.*
+!**/.env.example
+!.env.example
+
+# Build outputs
+target/
+**/target/
+build/
+**/build/
+dist/
+**/dist/
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*

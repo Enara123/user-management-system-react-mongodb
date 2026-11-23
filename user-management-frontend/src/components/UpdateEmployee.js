@@ -1,161 +1,167 @@
-import * as React from "react";
-import Box from "@mui/material/Box";
-import TextField from "@mui/material/TextField";
-import { Button, Paper } from "@mui/material";
-import { useNavigate } from "react-router-dom";
+import React, { useEffect, useState } from "react";
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  Grid,
+  TextField,
+  Typography,
+} from "@mui/material";
 import axios from "axios";
-import DialogBox from "./DialogBox";
+import API_BASE_URL from "../config/api";
 
-export default function UpdateLaptop(props) {
-  const paperStyle = {
-    padding: "50px 50px",
-    width: 400,
-    margin: "50px auto",
-    borderRadius: "10px",
-  };
+export default function UpdateEmployee({ userId, open, onClose, onUpdated }) {
+  const [name, setName] = useState("");
+  const [telephone, setTelephone] = useState("");
+  const [email, setEmail] = useState("");
+  const [address, setAddress] = useState("");
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+  const [saving, setSaving] = useState(false);
 
-  const { userId } = props;
-  const [name, setName] = React.useState("");
-  const [telephone, setTelephone] = React.useState("");
-  const [email, setEmail] = React.useState("");
-  const [address, setAddress] = React.useState("");
-  const [username, setUsername] = React.useState("");
-  const [password, setPassword] = React.useState("");
-  const [dialogOpen, setDialogOpen] = React.useState(false);
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    axios
+      .get(`${API_BASE_URL}/getUser`, { params: { userId } })
+      .then((res) => {
+        if (active && res.data) {
+          setName(res.data.name || "");
+          setTelephone(res.data.telephone || "");
+          setEmail(res.data.email || "");
+          setAddress(res.data.address || "");
+          setUsername(res.data.username || "");
+          setPassword(res.data.password || "");
+        }
+      })
+      .catch((err) => console.error("Failed to fetch user:", err));
 
-  const handleDialogClose = () => {
-    setDialogOpen(false);
-    setName("");
-    setTelephone("");
-    setEmail("");
-    setAddress("");
-    setUsername("");
-    setPassword("");
-  };
-
-  React.useEffect(() => {
-    const fetData = async () => {
-      axios
-        .get(`http://localhost:8080/getUser?userId=${userId}`)
-        .then((res) => {
-          console.log(res);
-          setName(res.data.name);
-          setTelephone(res.data.telephone);
-          setEmail(res.data.email);
-          setAddress(res.data.address);
-          setUsername(res.data.username);
-          setPassword(res.data.password);
-        })
-        .catch((err) => console.log(err));
+    return () => {
+      active = false;
     };
-    fetData();
   }, [userId]);
 
-  const navigate = useNavigate();
-
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const user = { userId, name, telephone, email, address, username, password };
-    console.log(user);
-    fetch("http://localhost:8080/updateUser", {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(user),
-    })
-      .then(() => {
-        console.log("User changed");
-        setDialogOpen(true);
-        navigate("/employee");
-      })
-      .catch((err) => console.log(err));
+    setSaving(true);
+    try {
+      await axios.put(`${API_BASE_URL}/updateUser`, {
+        userId,
+        name: name.trim(),
+        telephone: telephone.trim(),
+        email: email.trim(),
+        address: address.trim(),
+        username: username.trim(),
+        password,
+      });
+      if (onUpdated) onUpdated();
+    } catch (err) {
+      console.error("Failed to update user:", err);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
-    <div>
-      <Paper elevation={3} style={paperStyle}>
-        <h2>Update User</h2>
-        <Box
-          component="form"
-          sx={{
-            "& > :not(style)": { m: 1 },
-          }}
-          noValidate
-          autoComplete="off"
-        >
-          <TextField
-            id="outlined-basic"
-            label="User Id"
-            variant="outlined"
-            fullWidth
-            value={userId}
-            InputProps={{ readOnly: true }}
-          />
-          <br />
-          <TextField
-            id="outlined-basic"
-            label="Name"
-            variant="outlined"
-            fullWidth
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-          />
-          <br />
-          <TextField
-            id="outlined-basic"
-            label="Telephone"
-            variant="outlined"
-            fullWidth
-            value={telephone}
-            onChange={(e) => setTelephone(e.target.value)}
-            required
-          />
-          <br />
-          <TextField
-            id="outlined-basic"
-            label="Email"
-            variant="outlined"
-            fullWidth
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            required
-          />
-          <br />
-          <TextField
-            id="outlined-basic"
-            label="Address"
-            variant="outlined"
-            fullWidth
-            value={address}
-            onChange={(e) => setAddress(e.target.value)}
-            required
-          />
-          <br />
-          <TextField
-            id="outlined-basic"
-            label="username"
-            variant="outlined"
-            fullWidth
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            required
-          />
-          <br />
+    <Dialog
+      open={Boolean(open)}
+      onClose={onClose}
+      maxWidth="sm"
+      fullWidth
+      PaperProps={{ sx: { borderRadius: 3 } }}
+    >
+      <DialogTitle sx={{ pb: 1 }}>
+        <Typography variant="h6" fontWeight={800} color="#0f172a">
+          Edit Employee Profile
+        </Typography>
+        <Typography variant="caption" color="text.secondary">
+          User ID: {userId}
+        </Typography>
+      </DialogTitle>
+
+      <form onSubmit={handleSubmit}>
+        <DialogContent dividers>
+          <Grid container spacing={2} sx={{ pt: 0.5 }}>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                id="edit-name"
+                label="Full Name"
+                fullWidth
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                id="edit-username"
+                label="Username"
+                fullWidth
+                required
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+              />
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                id="edit-email"
+                label="Email"
+                type="email"
+                fullWidth
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                id="edit-telephone"
+                label="Telephone"
+                fullWidth
+                required
+                value={telephone}
+                onChange={(e) => setTelephone(e.target.value)}
+              />
+            </Grid>
+            <Grid item xs={12}>
+              <TextField
+                id="edit-address"
+                label="Address"
+                fullWidth
+                required
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+              />
+            </Grid>
+          </Grid>
+        </DialogContent>
+
+        <DialogActions sx={{ px: 3, py: 2 }}>
           <Button
+            onClick={onClose}
+            sx={{ textTransform: "none", fontWeight: 600 }}
+          >
+            Cancel
+          </Button>
+          <Button
+            type="submit"
             variant="contained"
-            onClick={(e) => {
-              handleSubmit(e);
+            disabled={saving}
+            sx={{
+              textTransform: "none",
+              fontWeight: 700,
+              borderRadius: 2,
+              px: 3,
+              bgcolor: "#3D5EDF",
+              "&:hover": { bgcolor: "#2c4bc4" },
             }}
           >
-            UPDATE
+            {saving ? "Saving..." : "Save Changes"}
           </Button>
-        </Box>
-      </Paper>
-      <DialogBox
-        open={dialogOpen}
-        handleClose={handleDialogClose}
-        message="User Updated Successfully"
-      />
-    </div>
+        </DialogActions>
+      </form>
+    </Dialog>
   );
 }
